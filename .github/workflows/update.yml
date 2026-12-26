@@ -1,0 +1,27 @@
+name: Daily sync upstream lazy config
+on:
+  schedule:
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch upstream and patch DNS
+        run: |
+          curl -fsSL https://johnshall.github.io/Shadowrocket-ADBlock-Rules-Forever/lazy_group.conf -o misha_lazy.conf
+          sed -i 's|^dns-server = https://doh.pub/dns-query,https://dns.alidns.com/dns-query,223.5.5.5,119.29.29.29|dns-server = https://cloudflare-dns.com/dns-query#proxy=PROXY,https://dns.google/dns-query#proxy=PROXY|' misha_lazy.conf
+          sed -i 's|^# direct-dns-server = .*|direct-dns-server = https://doh.pub/dns-query,https://dns.alidns.com/dns-query|' misha_lazy.conf
+          sed -i 's|^fallback-dns-server = system|fallback-dns-server = https://cloudflare-dns.com/dns-query|' misha_lazy.conf
+          grep -q '^dns-server = https://cloudflare-dns.com' misha_lazy.conf
+          grep -q '^direct-dns-server = https://doh.pub' misha_lazy.conf
+          grep -q '^fallback-dns-server = https://cloudflare-dns.com' misha_lazy.conf
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add misha_lazy.conf
+          git diff --cached --quiet || git commit -m "Daily sync upstream lazy config" && git push
