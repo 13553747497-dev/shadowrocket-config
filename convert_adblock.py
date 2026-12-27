@@ -67,6 +67,29 @@ def main() -> int:
     with open(OUT, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(header + rules) + "\n")
     print(f"Wrote {OUT}: {len(rules)} rules")
+
+    # Anywhere modules cap at 900 KB encoded (~35 bytes/domain rule),
+    # so the full set cannot fit one .amod; split into 3 module parts.
+    parts = 3
+    per = (len(rules) + parts - 1) // parts
+    for i in range(parts):
+        chunk = rules[i * per:(i + 1) * per]
+        lines = [
+            f"# Johnshall 纯去广告 Anywhere 模块 {i + 1}/{parts}",
+            f"# 源: {SRC}",
+            "# 由 GitHub Actions 每日自动转换",
+            f"name = Johnshall 去广告 {i + 1}/{parts}",
+            "description = Johnshall 纯去广告规则,分三份导入(单模块有大小上限),三份都要开",
+            "",
+            "[Routing]",
+            f"name = 去广告 {i + 1}/{parts}",
+            "routing = 2",
+            "",
+        ] + chunk
+        name = f"johnshall-adblock-{i + 1}.amod"
+        with open(name, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("\n".join(lines) + "\n")
+        print(f"Wrote {name}: {len(chunk)} rules")
     return 0
 
 
